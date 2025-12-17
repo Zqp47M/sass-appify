@@ -218,3 +218,8 @@ To extend this app:
 6. Implement Stripe for payments
 7. Add tests (Jest, Vitest, Playwright)
 8. Deploy to production (Vercel, Railway, etc.)
+
+## 📄 License
+
+MIT
+

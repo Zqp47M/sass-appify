@@ -3,8 +3,16 @@
 import type {
   LoginRequest,
   LoginResponse,
+  RefreshTokenResponse,
   ProjectsResponse,
   ProjectDetailResponse,
+  CreateProjectRequest,
+  UpdateProjectRequest,
+  DeleteProjectResponse,
+  TasksResponse,
+  HealthCheckResponse,
+  SearchParams,
+  User,
   ErrorResponse
 } from '../types/api';
 
@@ -55,22 +63,76 @@ async function fetchApi<T>(
 }
 
 export const api = {
-  // POST /login
+  // Authentication
   login: async (credentials: LoginRequest): Promise<LoginResponse> => {
-    return fetchApi<LoginResponse>('/login', {
+    return fetchApi<LoginResponse>('/auth/login', {
       method: 'POST',
       body: JSON.stringify(credentials),
     });
   },
 
-  // GET /projects
-  getProjects: async (): Promise<ProjectsResponse> => {
-    return fetchApi<ProjectsResponse>('/projects');
+  refreshToken: async (refreshToken: string): Promise<RefreshTokenResponse> => {
+    return fetchApi<RefreshTokenResponse>('/auth/refresh', {
+      method: 'POST',
+      body: JSON.stringify({ refreshToken }),
+    });
   },
 
-  // GET /projects/:id
+  logout: async (): Promise<{ success: boolean; message: string }> => {
+    return fetchApi('/auth/logout', {
+      method: 'POST',
+    });
+  },
+
+  getCurrentUser: async (): Promise<{ user: User }> => {
+    return fetchApi('/auth/me');
+  },
+
+  // Projects
+  getProjects: async (params?: SearchParams): Promise<ProjectsResponse> => {
+    const queryParams = new URLSearchParams();
+    if (params?.query) queryParams.append('query', params.query);
+    if (params?.status) queryParams.append('status', params.status);
+    if (params?.priority) queryParams.append('priority', params.priority);
+    if (params?.page) queryParams.append('page', params.page.toString());
+    if (params?.pageSize) queryParams.append('pageSize', params.pageSize.toString());
+
+    const query = queryParams.toString();
+    return fetchApi<ProjectsResponse>(`/projects${query ? `?${query}` : ''}`);
+  },
+
   getProject: async (id: string): Promise<ProjectDetailResponse> => {
     return fetchApi<ProjectDetailResponse>(`/projects/${id}`);
+  },
+
+  createProject: async (data: CreateProjectRequest): Promise<ProjectDetailResponse> => {
+    return fetchApi<ProjectDetailResponse>('/projects', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  updateProject: async (id: string, data: UpdateProjectRequest): Promise<ProjectDetailResponse> => {
+    return fetchApi<ProjectDetailResponse>(`/projects/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  },
+
+  deleteProject: async (id: string): Promise<DeleteProjectResponse> => {
+    return fetchApi<DeleteProjectResponse>(`/projects/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
+  // Tasks
+  getTasks: async (projectId: string): Promise<TasksResponse> => {
+    return fetchApi<TasksResponse>(`/tasks?projectId=${projectId}`);
+  },
+
+  // Health
+  healthCheck: async (): Promise<HealthCheckResponse> => {
+    return fetchApi<HealthCheckResponse>('/health');
   },
 };
 
